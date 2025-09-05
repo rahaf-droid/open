@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Unlock My Heart — For Fathy</title>
+  <meta name="description" content="A playful puzzle website that reveals a heartfelt message at the end." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #0f0f13;
+      --card: #17171d;
+      --muted: #a6a6b3;
+      --text: #f6f6fb;
+      --brand: #b388ff; /* lavender */
+      --brand-2:#ff8bb1; /* pink */
+      --ok:#51d39f;
+      --warn:#ffcc66;
+      --err:#ff6b6b;
+      --shadow: 0 20px 50px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.04);
+      --radius: 22px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: Poppins, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--text); background: radial-gradient(1200px 600px at 80% -10%, rgba(179,136,255,.14), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(255,139,177,.12), transparent 60%), var(--bg);
+    }
+    .wrap{max-width:950px; margin-inline:auto; padding:28px 18px 64px}
+    header{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px}
+    .logo{display:flex; align-items:center; gap:12px}
+    .logo .heart{width:36px; height:36px; display:grid; place-items:center; border-radius:12px; background:linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: var(--shadow)}
+    .logo h1{font-size: clamp(20px, 3.2vw, 34px); margin:0; letter-spacing:.3px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015)); border:1px solid rgba(255,255,255,.06); border-radius: var(--radius); box-shadow: var(--shadow)}
+    .hero{padding:28px; display:grid; gap:16px}
+    .hero h2{margin:0; font-size: clamp(20px, 3vw, 28px); font-weight:800}
+    .hero p{margin:0; color:var(--muted)}
+    .btn{appearance:none; border:0; background:linear-gradient(135deg, var(--brand), var(--brand-2)); color:#0a0a0d; font-weight:800; letter-spacing:.2px; padding:14px 18px; border-radius:16px; box-shadow: var(--shadow); cursor:pointer; transform: translateY(0); transition: transform .1s ease, filter .2s ease}
+    .btn:hover{filter:brightness(1.05)}
+    .btn:active{transform: translateY(2px)}
+    .btn.secondary{background:#22222b; color:var(--text); border:1px solid rgba(255,255,255,.08)}
+
+    .progress{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+    .chip{padding:8px 12px; border-radius:999px; background:#1f1f27; border:1px solid rgba(255,255,255,.06); color:var(--muted); font-size:13px}
+    .chip.active{background: linear-gradient(135deg, rgba(179,136,255,.18), rgba(255,139,177,.18)); color: var(--text); border-color: rgba(255,255,255,.18)}
+    .content{margin-top:18px; display:grid; gap:18px}
+
+    .puzzle{padding:22px; display:grid; gap:16px}
+    .puzzle h3{margin:0; font-size:20px}
+    .hint{color:var(--muted); font-size:14px}
+    .row{display:flex; gap:8px; flex-wrap:wrap}
+    .letter, .slot{
+      width:48px; height:56px; display:grid; place-items:center; border-radius:14px; border:1px dashed rgba(255,255,255,.14); background:#191922; font-weight:800; font-size:20px; cursor:grab; user-select:none
+    }
+    .letter{border-style:solid; border-color: rgba(255,255,255,.18); background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02))}
+    .slot.filled{background:#14141b; color:#aaa}
+
+    .input{padding:14px 16px; border-radius:14px; border:1px solid rgba(255,255,255,.1); background:#14141b; color:var(--text); width:100%; font-size:16px}
+    .msg{padding:14px 16px; border-radius:14px; background:#121219; border:1px solid rgba(255,255,255,.08); color:var(--muted)}
+
+    .footer{margin-top:24px; display:flex; justify-content:space-between; align-items:center; gap:12px}
+
+    .final{display:none; padding:26px; text-align:center}
+    .final h2{font-size:clamp(22px, 3.2vw, 32px); margin:0 0 10px 0}
+    .final p{color:var(--muted); margin:0 auto; max-width:700px}
+
+    .note{white-space:pre-wrap; text-align:left; margin:22px auto 0; max-width:760px; padding:22px; border-radius:18px; border:1px solid rgba(255,255,255,.08); background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015))}
+
+    .hidden{display:none !important}
+
+    /* Confetti canvas */
+    #confetti{position:fixed; inset:0; pointer-events:none}
+
+    /* Edit panel */
+    .edit-panel{position:fixed; inset:auto 18px 18px auto; width:min(520px, 92vw); max-height:80vh; overflow:auto; backdrop-filter: blur(10px); background:linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.75)); border:1px solid rgba(255,255,255,.12); border-radius:18px; padding:16px; display:none; z-index:30}
+    .edit-panel h4{margin:0 0 8px 0}
+    .edit-panel label{display:block; font-size:12px; color:var(--muted); margin:10px 0 6px}
+    .edit-panel textarea{width:100%; min-height:120px}
+
+    .tiny{opacity:.6; font-size:12px}
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="wrap">
+    <header>
+      <div class="logo">
+        <div class="heart">💜</div>
+        <h1>Unlock My Heart</h1>
+      </div>
+      <button id="editBtn" class="btn secondary" title="Alt+E also opens editor">Edit</button>
+    </header>
+
+    <section class="card hero" id="hero">
+      <h2>Ya Fathy… shall we play a little game? 😏</h2>
+      <p>Three tiny puzzles. Win them, and a message I owe you will unlock. No pressure, no drama — just vibes (and a little bit of nerdy love). Ready?</p>
+      <div class="progress" id="progress">
+        <span class="chip active">Step 1</span>
+        <span class="chip">Step 2</span>
+        <span class="chip">Step 3</span>
+      </div>
+      <div>
+        <button class="btn" id="start">Start</button>
+      </div>
+      <p class="tiny">Tip: site is customizable — press <b>Alt + E</b> to edit text/answers.</p>
+    </section>
+
+    <section class="card content hidden" id="content">
+      <!-- Puzzle 1: Unscramble FATHY -->
+      <div class="puzzle" id="p1">
+        <h3>1) Unscramble this name 👇</h3>
+        <p class="hint">It’s kind of your name but mixed…
+          <span class="tiny">(Drag letters into the slots)</span>
+        </p>
+        <div class="row" id="p1-slots"></div>
+        <div class="row" id="p1-letters"></div>
+        <div class="msg" id="p1-msg">Arrange the letters to spell it correctly.</div>
+        <div class="footer">
+          <span></span>
+          <button class="btn" id="p1-next" disabled>Check & Continue</button>
+        </div>
+      </div>
+
+      <!-- Puzzle 2: Riddle input -->
+      <div class="puzzle hidden" id="p2">
+        <h3>2) Riddle time 🧩</h3>
+        <p class="hint" id="riddle-text">She runs on two fuels: black & wings. What is it? (Write it like: <i>coffee and red bull</i>)</p>
+        <input id="p2-input" class="input" placeholder="your answer here" />
+        <div class="msg" id="p2-msg">Hints unlock as you try…</div>
+        <div class="footer">
+          <button class="btn secondary" data-back="2">Back</button>
+          <button class="btn" id="p2-next" disabled>Check & Continue</button>
+        </div>
+      </div>
+
+      <!-- Puzzle 3: Drag to spell RAHAF -->
+      <div class="puzzle hidden" id="p3">
+        <h3>3) Drag to spell her name ✨</h3>
+        <p class="hint">Arrange the tiles so they spell it left-to-right.</p>
+        <div class="row" id="p3-board"></div>
+        <div class="msg" id="p3-msg">Drag tiles to reorder.</div>
+        <div class="footer">
+          <button class="btn secondary" data-back="3">Back</button>
+          <button class="btn" id="finish" disabled>Finish & Reveal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final message -->
+    <section class="card final" id="final">
+      <h2>🎉 You did it.</h2>
+      <p>Time for the truth I was shy to say out loud.</p>
+      <div class="note" id="final-note">Fathy,
+
+I’m sorry for what had happened in the last month. You matter to me more than my ego or my pride. I want to try again — with softness, honesty, and patience. If you’re willing, I’m here. 
+
+— Rahaf 💜</div>
+      <div style="margin-top:18px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap">
+        <button class="btn" id="forgive">If you forgive me, click here</button>
+        <button class="btn secondary" id="reset">Replay</button>
+      </div>
+      <p class="tiny" style="margin-top:8px">(You can edit this note — press Alt+E)</p>
+    </section>
+
+    <!-- Edit panel -->
+    <aside class="edit-panel" id="editor">
+      <h4>✨ Quick Edit (no coding)</h4>
+      <p class="tiny">Changes are saved in your browser (localStorage). Share the file and the defaults will show for others.</p>
+      <label for="scramble1">Puzzle 1 answer (name):</label>
+      <input id="scramble1" class="input" value="FATHY" />
+
+      <label for="riddleQ">Puzzle 2 riddle text:</label>
+      <textarea id="riddleQ" class="input">She runs on two fuels: black & wings. What is it? (Write it like: coffee and red bull)</textarea>
+
+      <label for="riddleA">Puzzle 2 accepted answers (comma separated, case-insensitive):</label>
+      <input id="riddleA" class="input" value="coffee and red bull, coffee & red bull, coffee red bull, coffee, red bull" />
+
+      <label for="dragWord">Puzzle 3 target word (tiles):</label>
+      <input id="dragWord" class="input" value="RAHAF" />
+
+      <label for="note">Final note:</label>
+      <textarea id="note" class="input">Fathy,
+
+I’m sorry for the moments I pulled away and made you feel alone. You matter to me more than my ego or my pride. I want to try again — with softness, honesty, and patience. If you’re willing, I’m here. 
+
+— Rahaf 💜</textarea>
+
+      <div class="row" style="justify-content:flex-end; margin-top:12px">
+        <button class="btn secondary" id="edit-cancel">Close</button>
+        <button class="btn" id="edit-save">Save</button>
+      </div>
+    </aside>
+
+    <footer style="opacity:.6; text-align:center; margin-top:18px">Made with ❤️ and a little chaos.</footer>
+  </div>
+
+  <script>
+    // --- State & helpers ---
+    const $ = (q,ctx=document)=>ctx.querySelector(q);
+    const $$ = (q,ctx=document)=>[...ctx.querySelectorAll(q)];
+    const state = {
+      step: 0,
+      data: {
+        scramble1: 'FATHY',
+        riddleQ: 'She runs on two fuels: black & wings. What is it? (Write it like: coffee and red bull)',
+        riddleA: ['coffee and red bull','coffee & red bull','coffee red bull','coffee','red bull'],
+        dragWord: 'RAHAF',
+        note: `Fathy,
+
+I’m sorry for the moments I pulled away and made you feel alone. You matter to me more than my ego or my pride. I want to try again — with softness, honesty, and patience. If you’re willing, I’m here. 
+
+— Rahaf 💜`
+      }
+    };
+
+    // load saved edits
+    try{
+      const saved = JSON.parse(localStorage.getItem('unlockHeartConfig'));
+      if(saved){ Object.assign(state.data, saved); }
+    }catch(e){/* ignore */}
+
+    // elements
+    const hero = $('#hero');
+    const content = $('#content');
+    const chips = $$('#progress .chip');
+
+    // Step handling
+    function setStep(n){
+      state.step = n;
+      chips.forEach((chip,i)=>chip.classList.toggle('active', i===n));
+      $('#p1').classList.toggle('hidden', n!==0);
+      $('#p2').classList.toggle('hidden', n!==1);
+      $('#p3').classList.toggle('hidden', n!==2);
+    }
+
+    // Puzzle 1: Unscramble
+    function shuffle(arr){
+      return arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]);
+    }
+
+    function buildScramble(){
+      const answer = state.data.scramble1.toUpperCase().replace(/\s+/g,'');
+      const letters = answer.split('');
+      const shuffled = shuffle([...letters]);
+      const slots = $('#p1-slots');
+      const pool = $('#p1-letters');
+      slots.innerHTML='';
+      pool.innerHTML='';
+      // build slots
+      letters.forEach((_,i)=>{
+        const s = document.createElement('div');
+        s.className='slot'; s.dataset.index=i; s.dataset.accept='1';
+        s.addEventListener('dragover', e=>{ e.preventDefault(); });
+        s.addEventListener('drop', onDropToSlot);
+        slots.appendChild(s);
+      });
+      // build letters
+      shuffled.forEach((ch,i)=>{
+        const d = document.createElement('div');
+        d.className='letter'; d.textContent=ch; d.draggable=true; d.dataset.letter=ch;
+        d.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', ch); e.dataTransfer.setData('id', i); e.dataTransfer.dropEffect='move'; d.classList.add('dragging'); });
+        d.addEventListener('dragend', ()=> d.classList.remove('dragging'));
+        pool.appendChild(d);
+      });
+      $('#p1-msg').textContent = 'Arrange the letters to spell it correctly.';
+      $('#p1-next').disabled = true;
+    }
+
+    function onDropToSlot(e){
+      const letter = e.dataTransfer.getData('text/plain');
+      if(!letter) return;
+      const slot = e.currentTarget;
+      if(slot.classList.contains('filled')) return;
+      slot.textContent = letter;
+      slot.classList.add('filled');
+      const ghost = $('.letter.dragging');
+      if(ghost) ghost.remove();
+      checkP1();
+    }
+
+    function checkP1(){
+      const target = state.data.scramble1.toUpperCase().replace(/\s+/g,'');
+      const got = $$('#p1-slots .slot').map(s=>s.textContent).join('');
+      if(got.length < target.length) return;
+      const ok = got === target;
+      $('#p1-msg').textContent = ok ? 'Perfect! That looks familiar 😏' : 'Close! Try swapping a couple letters.';
+      $('#p1-msg').style.color = ok ? 'var(--ok)' : 'var(--warn)';
+      $('#p1-next').disabled = !ok;
+    }
+
+    // Puzzle 2: Riddle
+    function setupRiddle(){
+      $('#riddle-text').innerHTML = state.data.riddleQ;
+      $('#p2-input').value='';
+      $('#p2-msg').textContent='Hints unlock as you try…';
+      $('#p2-msg').style.color='';
+      $('#p2-next').disabled=true;
+    }
+
+    function checkP2(){
+      const val = $('#p2-input').value.trim().toLowerCase();
+      const answers = state.data.riddleA.map(a=>a.trim().toLowerCase());
+      const ok = answers.some(a => val === a);
+      if(ok){
+        $('#p2-msg').textContent='Yup! That’s the fuel 😅';
+        $('#p2-msg').style.color='var(--ok)';
+        $('#p2-next').disabled=false;
+      } else {
+        if(val.length>0){
+          $('#p2-msg').textContent='Hmm… try something with coffee… maybe… and something with wings 🪽';
+          $('#p2-msg').style.color='var(--warn)';
+        } else {
+          $('#p2-msg').textContent='Hints unlock as you try…';
+          $('#p2-msg').style.color='';
+        }
+        $('#p2-next').disabled=true;
+      }
+    }
+
+    // Puzzle 3: Drag order to spell word
+    let dragIndex = null;
+    function buildDragWord(){
+      const word = state.data.dragWord.toUpperCase().replace(/\s+/g,'');
+      const letters = shuffle(word.split(''));
+      const board = $('#p3-board');
+      board.innerHTML='';
+      letters.forEach((ch,i)=>{
+        const tile = document.createElement('div');
+        tile.className='letter'; tile.textContent=ch; tile.draggable=true; tile.dataset.index=i;
+        tile.addEventListener('dragstart', e=>{ dragIndex = i; e.dataTransfer.effectAllowed='move'; tile.classList.add('dragging'); });
+        tile.addEventListener('dragend', ()=> tile.classList.remove('dragging'));
+        tile.addEventListener('dragover', e=> e.preventDefault());
+        tile.addEventListener('drop', e=>{
+          e.preventDefault();
+          const from = dragIndex; const to = i;
+          if(from===null || to===null) return;
+          const tiles = $$('#p3-board .letter');
+          const parent = board;
+          const a = tiles[from]; const b = tiles[to];
+          if(!a || !b) return;
+          if(a===b) return;
+          if(from < to){ parent.insertBefore(a, b.nextSibling); }
+          else { parent.insertBefore(a, b); }
+          // re-index
+          $$('#p3-board .letter').forEach((t,idx)=> t.dataset.index=idx);
+          dragIndex=null;
+          validateDragWord();
+        });
+        board.appendChild(tile);
+      });
+      $('#p3-msg').textContent='Drag tiles to reorder.';
+      $('#finish').disabled=true;
+    }
+
+    function validateDragWord(){
+      const word = state.data.dragWord.toUpperCase().replace(/\s+/g,'');
+      const got = $$('#p3-board .letter').map(t=>t.textContent).join('');
+      const ok = (got === word);
+      $('#p3-msg').textContent = ok ? 'Chef’s kiss. That spells it.' : 'Almost there…';
+      $('#p3-msg').style.color = ok ? 'var(--ok)' : 'var(--warn)';
+      $('#finish').disabled = !ok;
+    }
+
+    // Confetti 🎉 (lightweight)
+    const confetti = (function(){
+      const canvas = document.getElementById('confetti');
+      const ctx = canvas.getContext('2d');
+      let w, h, pieces=[], running=false;
+      function resize(){ w = canvas.width = innerWidth; h = canvas.height = innerHeight; }
+      addEventListener('resize', resize); resize();
+      function spawn(count=220){
+        pieces = [...Array(count)].map(()=>({
+          x: Math.random()*w,
+          y: -20 - Math.random()*h,
+          r: 4+Math.random()*6,
+          dx: -1 + Math.random()*2,
+          dy: 1 + Math.random()*3,
+          rot: Math.random()*Math.PI,
+          dr: -0.1 + Math.random()*0.2,
+          s: Math.random()>.5 ? 1 : -1,
+        }));
+      }
+      function draw(){
+        ctx.clearRect(0,0,w,h);
+        for(const p of pieces){
+          p.x += p.dx; p.y += p.dy; p.rot += p.dr;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = `hsl(${Math.random()*360}, 100%, 70%)`;
+          ctx.fillRect(-p.r, -p.r/2, p.r*2, p.r);
+          ctx.restore();
+          if(p.y > h+40) p.y = -20;
+        }
+      }
+      function loop(){ if(!running) return; draw(); requestAnimationFrame(loop); }
+      return {
+        go(){ running = true; spawn(); loop(); setTimeout(()=>running=false, 5000); }
+      }
+    })();
+
+    // Final note fill
+    function showFinal(){
+      $('#final-note').textContent = state.data.note;
+      $('#final').style.display='block';
+      $('#content').classList.add('hidden');
+      $('#hero').classList.add('hidden');
+      confetti.go();
+    }
+
+    // Editor
+    function openEditor(){
+      $('#scramble1').value = state.data.scramble1;
+      $('#riddleQ').value = state.data.riddleQ;
+      $('#riddleA').value = state.data.riddleA.join(', ');
+      $('#dragWord').value = state.data.dragWord;
+      $('#note').value = state.data.note;
+      $('#editor').style.display='block';
+    }
+    function closeEditor(){ $('#editor').style.display='none'; }
+    function saveEditor(){
+      state.data.scramble1 = $('#scramble1').value.trim() || 'FATHY';
+      state.data.riddleQ = $('#riddleQ').value.trim() || 'She runs on two fuels: black & wings. What is it?';
+      state.data.riddleA = $('#riddleA').value.split(',').map(s=>s.trim()).filter(Boolean);
+      state.data.dragWord = $('#dragWord').value.trim() || 'RAHAF';
+      state.data.note = $('#note').value;
+      localStorage.setItem('unlockHeartConfig', JSON.stringify(state.data));
+      closeEditor();
+      // refresh current puzzle UIs
+      buildScramble(); setupRiddle(); buildDragWord();
+      alert('Saved ✨');
+    }
+
+    // Events
+    $('#start').addEventListener('click', ()=>{
+      hero.classList.add('hidden');
+      content.classList.remove('hidden');
+      setStep(0);
+    });
+
+    // P1 init
+    buildScramble();
+    $('#p1-next').addEventListener('click', ()=>{ setStep(1); setupRiddle(); });
+
+    // P2
+    $('#p2-input').addEventListener('input', checkP2);
+    $('#p2-next').addEventListener('click', ()=>{ setStep(2); buildDragWord(); });
+
+    // Back buttons
+    $$('button[data-back]').forEach(b=> b.addEventListener('click', ()=>{
+      const to = Number(b.dataset.back) - 2; // 2->0, 3->1
+      setStep(Math.max(0,to));
+    }));
+
+    // P3
+    $('#finish').addEventListener('click', showFinal);
+
+    // Final actions
+    $('#forgive').addEventListener('click', ()=>{
+      confetti.go();
+      const btn = $('#forgive');
+      btn.textContent = 'Thank you 💜';
+      btn.disabled = true;
+    });
+    $('#reset').addEventListener('click', ()=> location.reload());
+
+    // Editor controls
+    $('#editBtn').addEventListener('click', openEditor);
+    document.addEventListener('keydown', (e)=>{ if(e.altKey && e.key.toLowerCase()==='e') openEditor(); });
+    $('#edit-save').addEventListener('click', saveEditor);
+    $('#edit-cancel').addEventListener('click', closeEditor);
+
+  </script>
+</body>
+</html>
